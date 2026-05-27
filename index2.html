@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mapa Área Metropolitana Bucaramanga</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 10px;
+        }
+        #map {
+            height: 500px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Mapa Área Metropolitana Bucaramanga (Google Maps)</h2>
+
+<input type="text" id="direccion" placeholder="Ej: Cra 27 #45-12">
+<button onclick="agregarDireccion()">Agregar marcador</button>
+
+<div id="map"></div>
+
+<script>
+
+let map;
+let geocoder;
+
+// ✅ Inicializar mapa centrado en Bucaramanga
+function initMap() {
+
+    const bounds = {
+        north: 7.25,
+        south: 6.95,
+        west: -73.30,
+        east: -73.00
+    };
+
+    map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 7.1193, lng: -73.1227 },
+        zoom: 12,
+        restriction: {
+            latLngBounds: bounds,
+            strictBounds: false
+        }
+    });
+
+    geocoder = new google.maps.Geocoder();
+}
+
+// ✅ Agregar dirección con precisión alta
+function agregarDireccion() {
+
+    const direccion = document.getElementById("direccion").value;
+
+    if (!direccion) {
+        alert("Escribe una dirección");
+        return;
+    }
+
+    // ✅ Buscar con contexto Colombia
+    geocoder.geocode({
+        address: direccion + ", Santander, Colombia",
+        componentRestrictions: { country: "CO" }
+    }, (results, status) => {
+
+        if (status === "OK") {
+
+            const resultado = results[0];
+            const location = resultado.geometry.location;
+
+            const direccionCompleta = resultado.formatted_address;
+
+            // ✅ Validar área metropolitana
+            if (
+                direccionCompleta.includes("Bucaramanga") ||
+                direccionCompleta.includes("Floridablanca") ||
+                direccionCompleta.includes("Girón") ||
+                direccionCompleta.includes("Piedecuesta")
+            ) {
+
+                new google.maps.Marker({
+                    map: map,
+                    position: location,
+                    title: direccionCompleta
+                });
+
+                map.setCenter(location);
+                map.setZoom(16);
+
+            } else {
+                alert("Dirección fuera del área metropolitana");
+            }
+
+        } else {
+            alert("No se pudo encontrar la dirección: " + status);
+        }
+
+    });
+}
+
+</script>
+
+<!-- ✅ Cargar Google Maps -->
+<script async defer
+src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCf3vPThS35s_dlMjE8bDa-DSG9R0rrTkY&callback=initMap">
+</script>
+
+</body>
+</html>
