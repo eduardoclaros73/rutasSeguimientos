@@ -1,79 +1,149 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <title>Mapa Área Metropolitana Bucaramanga</title>
+<meta charset="UTF-8">
+<title>Mapa Bucaramanga con Rutas</title>
 
-    <style>
-        body {
-            font-family: Arial;
-            padding: 10px;
-        }
-        #map {
-            height: 500px;
-            width: 100%;
-        }
-    </style>
+<style>
+    body {
+        font-family: Arial;
+        padding: 10px;
+    }
+    #map {
+        height: 500px;
+        width: 100%;
+    }
+</style>
 </head>
 <body>
 
-<h2>Mapa Área Metropolitana Bucaramanga (Google Maps)</h2>
+<h2>Mapa Área Metropolitana de Bucaramanga</h2>
 
 <input type="text" id="direccion" placeholder="Ej: Cra 27 #45-12">
 <button onclick="agregarDireccion()">Agregar marcador</button>
 
+<p>👉 Haz clic en un marcador para ver la ruta desde tu ubicación</p>
+
 <div id="map"></div>
 
 <script>
-
 let map;
 let geocoder;
+let directionsService;
+let directionsRenderer;
 
-// ✅ Inicializar mapa centrado en Bucaramanga
+// ✅ Inicializar mapa
 function initMap() {
-
-    const bounds = {
-        north: 7.25,
-        south: 6.95,
-        west: -73.30,
-        east: -73.00
-    };
 
     map = new google.maps.Map(document.getElementById("map"), {
         center: { lat: 7.1193, lng: -73.1227 },
-        zoom: 12,
-        restriction: {
-            latLngBounds: bounds,
-            strictBounds: false
-        }
+        zoom: 12
     });
 
     geocoder = new google.maps.Geocoder();
+
+    directionsService = new google.maps.DirectionsService();
+
+    directionsRenderer = new google.maps.DirectionsRenderer({
+        map: map
+    });
 }
 
-// ✅ Agregar dirección con precisión alta
+// ✅ Obtener ubicación del usuario
+
+function obtenerUbicacion(callback) {
+
+    if (navigator.geolocation) {
+
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+
+                console.log("Ubicación:", pos.coords.latitude, pos.coords.longitude);
+
+                callback({
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude
+                });
+
+                // 🔵 Marcador azul de tu ubicación
+                new google.maps.Marker({
+                    position: {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    },
+                    map: map,
+                    icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+                });
+
+            },
+            function(error) {
+                alert("Error obteniendo ubicación");
+                console.error(error);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            }
+        );
+
+    } else {
+        alert("Geolocalización no soportada");
+    }
+}
+
+
+// ✅ Trazar ruta
+function trazarRuta(destino) {
+
+    obtenerUbicacion(function(origen) {
+
+        directionsService.route({
+            origin: origen,
+            destination: destino,
+            travelMode: google.maps.TravelMode.DRIVING
+        }, function(result, status) {
+
+            if (status === "OK") {
+
+                directionsRenderer.setDirections(result);
+
+                let route = result.routes[0].legs[0];
+
+                alert(
+                    "Distancia: " + route.distance.text +
+                    " | Tiempo: " + route.duration.text
+                );
+
+            } else {
+                alert("Error calculando ruta");
+            }
+
+        });
+
+    });
+}
+
+// ✅ Agregar marcador
 function agregarDireccion() {
 
-    const direccion = document.getElementById("direccion").value;
+    let direccion = document.getElementById("direccion").value;
 
     if (!direccion) {
         alert("Escribe una dirección");
         return;
     }
 
-    // ✅ Buscar con contexto Colombia
     geocoder.geocode({
         address: direccion + ", Santander, Colombia",
         componentRestrictions: { country: "CO" }
-    }, (results, status) => {
+    }, function(results, status) {
 
         if (status === "OK") {
 
-            const resultado = results[0];
-            const location = resultado.geometry.location;
-
-            const direccionCompleta = resultado.formatted_address;
+            let res = results[0];
+            let location = res.geometry.location;
+            let direccionCompleta = res.formatted_address;
 
             // ✅ Validar área metropolitana
             if (
@@ -83,21 +153,25 @@ function agregarDireccion() {
                 direccionCompleta.includes("Piedecuesta")
             ) {
 
-                new google.maps.Marker({
+                let marker = new google.maps.Marker({
                     map: map,
-                    position: location,
-                    title: direccionCompleta
+                    position: location
+                });
+
+                // ✅ CLICK = TRAZAR RUTA
+                marker.addListener("click", function() {
+                    trazarRuta(location);
                 });
 
                 map.setCenter(location);
-                map.setZoom(16);
+                map.setZoom(15);
 
             } else {
                 alert("Dirección fuera del área metropolitana");
             }
 
         } else {
-            alert("No se pudo encontrar la dirección: " + status);
+            alert("Dirección no encontrada");
         }
 
     });
@@ -105,10 +179,9 @@ function agregarDireccion() {
 
 </script>
 
-<!-- ✅ Cargar Google Maps -->
-<script async defer
-src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCf3vPThS35s_dlMjE8bDa-DSG9R0rrTkY&callback=initMap">
-</script>
+<!-- ✅ Google Maps API -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCf3vPThS35s_dlMjE8bDa-DSG9R0rrTkY&callback=initMap" async defer></script>
 
 </body>
 </html>
+
